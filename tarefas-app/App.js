@@ -1,23 +1,20 @@
+
 import React, { useState } from 'react';
 import {
-  StyleSheet,
-  Text,
   View,
+  Text,
   TextInput,
   TouchableOpacity,
   FlatList,
-  SafeAreaView,
+  StyleSheet
 } from 'react-native';
 
 export default function App() {
-  // Estados para armazenar o texto da nova tarefa e a lista de tarefas
+  const [tarefas, setTarefas] = useState([]);
   const [novaTarefa, setNovaTarefa] = useState('');
-  const [tarefas, setTarefas] = useState([
-    { id: '1', texto: 'Criar wireframe no Figma', concluida: false },
-    { id: '2', texto: 'Modelar banco de dados', concluida: false },
-  ]);
+  const [filtro, setFiltro] = useState('todas');
 
-  // Função para adicionar uma nova tarefa à lista
+  // Adicionar tarefa
   const adicionarTarefa = () => {
     if (novaTarefa.trim() === '') return;
 
@@ -25,164 +22,270 @@ export default function App() {
       id: Date.now().toString(),
       texto: novaTarefa,
       concluida: false,
+      prioridade: 'alta',
     };
 
     setTarefas([...tarefas, item]);
     setNovaTarefa('');
   };
 
-  // Função para alternar o status de concluído da tarefa
-  const alternarConcluida = (id) => {
-    const tarefasAtualizadas = tarefas.map((t) => {
-      if (t.id === id) {
-        return { ...t, concluida: !t.concluida };
-      }
-      return t;
-    });
-    setTarefas(tarefasAtualizadas);
+  // Concluir ou reabrir tarefa
+  const alternarTarefa = (id) => {
+    setTarefas(
+      tarefas.map((t) =>
+        t.id === id
+          ? { ...t, concluida: !t.concluida }
+          : t
+      )
+    );
   };
 
-  // Função para remover uma tarefa da lista
+  // Remover tarefa
   const removerTarefa = (id) => {
     setTarefas(tarefas.filter((t) => t.id !== id));
   };
 
+  // Lógica do filtro
+  const tarefasFiltradas = tarefas.filter((t) => {
+    if (filtro === 'pendentes') return !t.concluida;
+    if (filtro === 'concluidas') return t.concluida;
+    return true;
+  });
+
   return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.titulo}>🚀 Gestor de Tarefas Escolar</Text>
+    <View style={styles.container}>
+
+      <Text style={styles.titulo}>Minhas Tarefas</Text>
       <Text style={styles.subtitulo}>
-        Acompanhe suas entregas de software
+        Organize suas atividades!
       </Text>
-<Text style={styles.contador}>
-        Total de tarefas: {tarefas.length} | Concluídas: {tarefas.filter(t => t.concluida).length}
-      </Text>
-      {/* Área de entrada de dados */}
-      <View style={styles.inputContainer}>
+
+      {/* Campo para adicionar tarefas */}
+      <View style={styles.adicionarContainer}>
         <TextInput
           style={styles.input}
-          placeholder="Digite uma nova tarefa..."
+          placeholder="Digite uma tarefa..."
           value={novaTarefa}
           onChangeText={setNovaTarefa}
         />
-        <TouchableOpacity style={styles.botaoAdicionar} onPress={adicionarTarefa}>
+
+        <TouchableOpacity
+          style={styles.botaoAdicionar}
+          onPress={adicionarTarefa}
+        >
           <Text style={styles.textoBotao}>+</Text>
         </TouchableOpacity>
       </View>
 
+      {/* Botões de filtro */}
+      <View style={styles.filtroContainer}>
+
+        <TouchableOpacity
+          style={[
+            styles.botaoFiltro,
+            filtro === 'todas' && styles.filtroAtivo
+          ]}
+          onPress={() => setFiltro('todas')}
+        >
+          <Text style={[
+            styles.textoFiltro,
+            filtro === 'todas' && styles.textoFiltroAtivo
+          ]}>
+            Todas
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.botaoFiltro,
+            filtro === 'pendentes' && styles.filtroAtivo
+          ]}
+          onPress={() => setFiltro('pendentes')}
+        >
+          <Text style={[
+            styles.textoFiltro,
+            filtro === 'pendentes' && styles.textoFiltroAtivo
+          ]}>
+            Pendentes
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.botaoFiltro,
+            filtro === 'concluidas' && styles.filtroAtivo
+          ]}
+          onPress={() => setFiltro('concluidas')}
+        >
+          <Text style={[
+            styles.textoFiltro,
+            filtro === 'concluidas' && styles.textoFiltroAtivo
+          ]}>
+            Concluídas
+          </Text>
+        </TouchableOpacity>
+
+      </View>
+
       {/* Lista de tarefas */}
       <FlatList
-        data={tarefas}
+        data={tarefasFiltradas}
         keyExtractor={(item) => item.id}
+        ListEmptyComponent={
+          <Text style={styles.vazio}>
+            Nenhuma tarefa encontrada.
+          </Text>
+        }
         renderItem={({ item }) => (
-          <View style={styles.cardTarefa}>
+          <View
+            style={[
+              styles.cardTarefa,
+              {
+                borderLeftColor:
+                  item.prioridade === 'alta'
+                    ? '#EF4444'
+                    : '#2563EB'
+              }
+            ]}
+          >
+
             <TouchableOpacity
-              style={{ flex: 1 }}
-              onPress={() => alternarConcluida(item.id)}
+              style={styles.areaTarefa}
+              onPress={() => alternarTarefa(item.id)}
             >
-              <Text
-                style={[
-                  styles.textoTarefa,
-                  item.concluida && styles.textoConcluido,
-                ]}
-              >
-                {item.concluida ? '✅ ' : '⏳ '}
+              <Text style={[
+                styles.textoTarefa,
+                item.concluida && styles.tarefaConcluida
+              ]}>
+                {item.concluida ? '✓ ' : '○ '}
                 {item.texto}
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => removerTarefa(item.id)}>
-              <Text style={styles.textoRemover}>🗑️</Text>
+            <TouchableOpacity
+              onPress={() => removerTarefa(item.id)}
+            >
+              <Text style={styles.textoRemover}>✕</Text>
             </TouchableOpacity>
+
           </View>
         )}
       />
-    </SafeAreaView>
+
+    </View>
   );
 }
 
-// Estilização do Aplicativo (CSS-in-JS)
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F6F9',
-    paddingHorizontal: 20,
-    paddingTop: 40,
+    backgroundColor: '#F1F5F9',
+    padding: 20,
+    paddingTop: 60,
   },
+
   titulo: {
-    fontSize: 22,
+    fontSize: 28,
     fontWeight: 'bold',
     color: '#1E293B',
-    textAlign: 'center',
   },
+
   subtitulo: {
-    fontSize: 14,
+    fontSize: 15,
     color: '#64748B',
-    textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 25,
   },
-  inputContainer: {
+
+  adicionarContainer: {
     flexDirection: 'row',
     marginBottom: 20,
   },
+
   input: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    fontSize: 16,
+    padding: 12,
+    borderRadius: 10,
+    fontSize: 15,
   },
+
   botaoAdicionar: {
-    backgroundColor: '#16A34A',
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: 50,
+    backgroundColor: '#2563EB',
     marginLeft: 10,
-    borderRadius: 8,
+    width: 48,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+
   textoBotao: {
     color: '#FFFFFF',
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
   },
+
+  filtroContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: 15,
+  },
+
+  botaoFiltro: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: '#E2E8F0',
+  },
+
+  filtroAtivo: {
+    backgroundColor: '#2563EB',
+  },
+
+  textoFiltro: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#64748B',
+  },
+
+  textoFiltroAtivo: {
+    color: '#FFFFFF',
+  },
+
   cardTarefa: {
     backgroundColor: '#FFFFFF',
-    padding: 15,
-    borderRadius: 8,
+    padding: 16,
+    marginBottom: 12,
+    borderRadius: 10,
+    borderLeftWidth: 5,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: '#2563EB',
+    justifyContent: 'space-between',
   },
+
+  areaTarefa: {
+    flex: 1,
+  },
+
   textoTarefa: {
     fontSize: 16,
-    color: '#334155',
+    color: '#1E293B',
   },
-  textoConcluido: {
+
+  tarefaConcluida: {
     textDecorationLine: 'line-through',
     color: '#94A3B8',
   },
+
   textoRemover: {
     fontSize: 18,
     paddingLeft: 10,
+    color: '#EF4444',
   },
-  contador: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#2563EB',
-    backgroundColor: '#EFF6FF',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 6,
+
+  vazio: {
     textAlign: 'center',
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  }
+    color: '#94A3B8',
+    marginTop: 30,
+    fontSize: 15,
+  },
 });
-
-
